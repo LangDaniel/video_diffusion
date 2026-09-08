@@ -7,10 +7,56 @@ authors = [
     { name = "Daniel Lang", email = "lang@helmholtz-muenchen.de" }
 ]
 requires-python = ">=3.10"
-dependencies = []
+
+# Pinned to the versions the environment was running before; uv.lock pins the
+# transitive deps. torch 2.0.1 is what MCVD (src/mcvd-pytorch) expects, and it
+# requires numpy<2.
+dependencies = [
+    # MCVD runtime (src/mcvd-pytorch/requirements.txt)
+    "torch==2.0.1",
+    "torchvision==0.15.2",
+    "torchaudio==2.0.2",
+    "numpy==1.26.4",
+    "scipy==1.15.3",
+    "pyyaml==6.0.3",
+    "h5py==3.16.0",
+    "imageio==2.37.4",
+    "imageio-ffmpeg==0.6.0",
+    "matplotlib==3.10.9",
+    # opencv 5.x requires numpy>=2, which torch 2.0.1 cannot use
+    "opencv-python<5",
+    "scikit-image==0.25.2",
+    "tqdm==4.70.0",
+    "progressbar==2.5",
+    "psutil==7.2.2",
+    "ninja==1.13.2",
+    "setuptools==80.10.2",
+    # data handling / visualisation used by utils/ notebooks
+    "pandas==2.3.3",
+    "mediapy==1.2.7",
+    # notebook tooling
+    "jupyter==1.1.1",
+    "jupyterlab==4.6.3",
+    "notebook==7.6.2",
+    "ipykernel==7.3.0",
+    "ipython==8.39.0",
+    "ipywidgets==8.1.9",
+]
 
 [project.scripts]
 video-diffusion = "video_diffusion:main"
+
+# The +cu117 torch wheels live on PyTorch's own index, not PyPI.
+# `explicit = true` means only the packages mapped below are pulled from it.
+[[tool.uv.index]]
+name = "pytorch-cu117"
+url = "https://download.pytorch.org/whl/cu117"
+explicit = true
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu117" }
+torchvision = { index = "pytorch-cu117" }
+torchaudio = { index = "pytorch-cu117" }
 
 [build-system]
 requires = ["uv_build>=0.12.9,<0.13.0"]

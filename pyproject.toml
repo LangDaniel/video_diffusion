@@ -1,5 +1,5 @@
 [project]
-name = "video-diffusion"
+name = "cine-diffusion"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
@@ -44,7 +44,7 @@ dependencies = [
 ]
 
 [project.scripts]
-video-diffusion = "video_diffusion:main"
+cine-diffusion = "cine_diffusion:main"
 
 # The +cu117 torch wheels live on PyTorch's own index, not PyPI.
 # `explicit = true` means only the packages mapped below are pulled from it.

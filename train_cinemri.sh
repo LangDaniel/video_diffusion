@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Launch MCVD training on the CineMRI dataset. Run from anywhere, e.g.:
 #   ./train_cinemri.sh
+# Requires src/mcvd-pytorch to exist: ./scripts/setup_mcvd.sh
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-MCVD_DIR="$SCRIPT_DIR/src/mcvd-pytorch"
 PYTHON="$SCRIPT_DIR/.venv/bin/python"
 
 # ---------------------------------------------------------------------------
@@ -18,7 +18,7 @@ NUM_WORKERS=4                       # DataLoader worker processes; raise until d
 # ---------------------------------------------------------------------------
 # Run settings
 # ---------------------------------------------------------------------------
-CONFIG="configs/cinemri224_big.yml"      # relative to $MCVD_DIR
+CONFIG="$SCRIPT_DIR/configs/cinemri224_big.yml"   # lives here, not in the MCVD clone
 EXP="$SCRIPT_DIR/experiments/cinemri_025"    # where checkpoints/logs/samples get written
 GPU=0                                    # CUDA_VISIBLE_DEVICES
 SEED=1234
@@ -49,9 +49,7 @@ if [ "$RESUME_TRAINING" = true ]; then
   RESUME_FLAG=(--resume_training)
 fi
 
-cd "$MCVD_DIR"
-
-CUDA_VISIBLE_DEVICES="$GPU" "$PYTHON" main.py \
+CUDA_VISIBLE_DEVICES="$GPU" "$PYTHON" "$SCRIPT_DIR/train_cinemri.py" \
   --config "$CONFIG" \
   --data_path "$DATA_PATH" \
   --exp "$EXP" \

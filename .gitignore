@@ -8,3 +8,11 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Upstream MCVD checkout - recreate with ./scripts/setup_mcvd.sh
+/src/mcvd-pytorch/
+
+# Datasets, run outputs, stray logs
+/data/
+/experiments/
+nohup.out

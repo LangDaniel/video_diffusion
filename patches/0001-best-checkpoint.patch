@@ -1,0 +1,45 @@
+Save a best_checkpoint.pt whenever the validation loss improves.
+
+MCVD only writes periodic snapshots (config training.snapshot_freq), so the
+lowest-validation-loss model is otherwise lost. This tracks the running best
+test_dsm_loss inside NCSNRunner.train() and dumps the same state tuple that the
+periodic snapshots use to $log_path/best_checkpoint.pt.
+
+Applies to voletiv/mcvd-pytorch @ 451da2eb635bad50da6a7c03b443a34c6eb08b3a
+
+diff --git a/runners/ncsn_runner.py b/runners/ncsn_runner.py
+index cb26f63..03d1cfb 100644
+--- a/runners/ncsn_runner.py
++++ b/runners/ncsn_runner.py
+@@ -245,6 +245,7 @@ class NCSNRunner():
+         return float(days)*24 + float(hrs[0]) + float(hrs[1])/60 + float(hrs[2])/3600
+ 
+     def train(self):
++        best_test_loss = float("inf")
+         # If FFHQ tfrecord, reset dataloader
+         if self.config.data.dataset.upper() == 'FFHQ':
+             dataloader = FFHQ_TFRecordsDataLoader([self.args.data_path], self.config.training.batch_size, self.config.data.image_size)
+@@ -473,6 +474,23 @@ class NCSNRunner():
+                                                                     all_frames=getattr(self.config.model, 'output_all_frames', False))
+                     # tb_logger.add_scalar('test_loss', test_dsm_loss, global_step=step)
+                     # test_tb_hook()
++
++                    test_loss_value = test_dsm_loss.item()
++
++                    if test_loss_value < best_test_loss:
++                        best_test_loss = test_loss_value
++
++                        states = [
++                            scorenet.state_dict(),
++                            optimizer.state_dict(),
++                            epoch,
++                            step,
++                        ]
++                        if self.config.model.ema:
++                            states.append(ema_helper.state_dict())
++                        logging.info(f"Saving best_checkpoint.pt in {self.args.log_path}")
++                        torch.save(states, os.path.join(self.args.log_path, 'best_checkpoint.pt'))
++
+                     self.losses_test.update(test_dsm_loss.item(), step)
+                     logging.info("elapsed: {}, step: {}, mem: {:.03f}GB, GPUmem: {:.03f}GB, test_loss: {:.04f}".format(
+                         str(datetime.timedelta(seconds=(time.time() - self.start_time)) + datetime.timedelta(seconds=self.time_elapsed_prev*3600))[:-3],

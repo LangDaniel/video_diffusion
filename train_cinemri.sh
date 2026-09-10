@@ -18,7 +18,7 @@ DATA_PATH="/lustre/groups/iml/projects/daniel.lang2/video_diffusion/data/patches
 ## only set if train/val_cases.csv live elsewhere; "" = same as DATA_PATH
 CASE_DIR="/lustre/groups/iml/projects/daniel.lang2/video_diffusion/data/labels/TrackRAD/thorax_only"
 ## DataLoader worker processes; raise until dataloading stops bottlenecking the GPU
-NUM_WORKERS=4
+NUM_WORKERS=4                       
 
 
 # ---------------------------------------------------------------------------

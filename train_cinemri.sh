@@ -14,9 +14,9 @@ export PATH="$SCRIPT_DIR/.venv/bin:$PATH"
 # Dataloading
 # ---------------------------------------------------------------------------
 ## dir containing patches.h5 (and train/val_cases.csv, unless CASE_DIR is set)
-DATA_PATH="/mnt/IML-Proj/public_datasets/TrackRAD2025/patches/thorax_size_224_temp_space_0d25_scale_0d5-99d5_to_0-1"
-## where train/val_cases.csv live; "" = same as DATA_PATH. Passed via --config_mod below.
-CASE_DIR="/home/iml/lang/Projects/video_diffusion/data/labels/TrackRAD/thorax_only/"
+DATA_PATH="/lustre/groups/iml/projects/daniel.lang2/video_diffusion/data/patches/thorax_size_224_temp_space_0d25_scale_0d5-99d5_to_0-1"
+## only set if train/val_cases.csv live elsewhere; "" = same as DATA_PATH
+CASE_DIR="/lustre/groups/iml/projects/daniel.lang2/video_diffusion/data/labels/TrackRAD/thorax_only"
 ## DataLoader worker processes; raise until dataloading stops bottlenecking the GPU
 NUM_WORKERS=4
 
@@ -25,7 +25,7 @@ NUM_WORKERS=4
 # Run settings
 # ---------------------------------------------------------------------------
 CONFIG="$SCRIPT_DIR/configs/cinemri224_big.yml"   # lives here, not in the MCVD clone
-EXP="$SCRIPT_DIR/experiments/cinemri_025"    # where checkpoints/logs/samples get written
+EXP="$SCRIPT_DIR/experiments/cinemri_025_2"    # where checkpoints/logs/samples get written
 GPU=0                                    # CUDA_VISIBLE_DEVICES
 SEED=1234
 COMMENT="CineMRI training"
@@ -48,6 +48,12 @@ RESUME_FLAG=()
 if [ "$RESUME_TRAINING" = true ]; then
   RESUME_FLAG=(--resume_training)
 fi
+
+# nvcc's default host compiler on this cluster is "g++-10", which isn't
+# installed; force it to use the system g++ instead when JIT-compiling the
+# mcvd-pytorch CUDA extensions (upfirdn2d, fused_bias_act).
+export CC="${CC:-$(command -v gcc)}"
+export CXX="${CXX:-$(command -v g++)}"
 
 CUDA_VISIBLE_DEVICES="$GPU" "$PYTHON" "$SCRIPT_DIR/train_cinemri.py" \
   --config "$CONFIG" \

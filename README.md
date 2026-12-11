@@ -7,20 +7,49 @@ Voleti, Alexia Jolicoeur-Martineau and Christopher Pal (NeurIPS 2022). The MCVD
 code is not included in this repository; `scripts/setup_mcvd.sh` fetches it from
 the original repository at a pinned commit. See [Acknowledgements](#acknowledgements) and [License](#license).
 
-## Layout
+## Project structure
 
 The upstream MCVD checkout at `src/mcvd-pytorch/` is a **pristine clone** and is
 gitignored. Everything CineMRI-specific lives in this repo:
 
-| Path | What |
-| --- | --- |
-| `configs/cinemri224_big.yml` | MCVD config; `main.py` opens `--config` as a plain path, so it does not need to sit in the clone |
-| `src/cine_diffusion/data/cinemri.py` | `CineMRIDataset` |
-| `src/cine_diffusion/mcvd_patch.py` | registers `dataset: CINEMRI` into MCVD's `datasets` module at runtime |
-| `train_cinemri.py` | launcher: sets up `sys.path`, applies the registration, then runs MCVD's `main.py` |
-| `train_cinemri.sh` | thin wrapper holding the run settings for the current experiment |
-| `patches/` | the one change that cannot be injected from outside, applied to the clone by the setup script |
-| `utils/` | data preparation (patch extraction, registration, splits, ...) |
+```
+.
+├── configs/
+│   └── cinemri224_big.yml          # MCVD config for 224×224 cine MRI (passed as --config)
+├── patches/                        # changes to MCVD that cannot be injected from outside,
+│   ├── 0001-best-checkpoint.patch  #   applied to the clone by scripts/setup_mcvd.sh
+│   └── 0002-scipy-interval-kwarg.patch
+├── scripts/
+│   ├── setup_mcvd.sh               # clone MCVD at the pinned commit and apply patches/
+│   ├── time_inference_cinemri.py   # benchmark sampling time for one case
+│   └── plot_h5_frame.py            # save a frame from patches.h5 / predictions.h5 as PNG
+├── src/
+│   ├── cine_diffusion/
+│   │   ├── data/
+│   │   │   └── cinemri.py          # CineMRIDataset: reads patches.h5 + *_cases.csv
+│   │   ├── mcvd_patch.py           # registers `dataset: CINEMRI` in MCVD at runtime
+│   │   └── inference.py            # sampler (DDPM/DDIM) and precision (fp32/bf16/fp16) options
+│   └── mcvd-pytorch/               # MCVD clone (created by setup_mcvd.sh, gitignored)
+├── utils/                          # data preparation, see "Data" below
+│   ├── download/
+│   │   ├── trackrad2025_download.py  # 1. download TrackRAD2025 from Hugging Face
+│   │   └── ucf101_download.sh        #    (UCF101, for experiments on natural video)
+│   ├── get_file_paths.py           # 2. index all sequences -> data/file_path.csv
+│   ├── split_data/
+│   │   └── split_trackrad.py       # 3. patient-level train/val/test split
+│   └── patches/
+│       ├── patch_generator.py      # 4. resample + normalize sequences -> patches.h5
+│       └── ucf101_convert.py       #    (UCF101 -> MCVD's HDF5 format, grayscale)
+├── train_cinemri.py                # training launcher: sets up MCVD, then runs its main.py
+├── train_cinemri.sh                # run settings for training
+├── predict_cinemri.py              # inference over a whole split -> predictions.h5
+├── predict_cinemri.sh              # run settings for inference
+├── demo_cinemri.py                 # predict and plot a single sequence
+├── data/                           # split CSVs etc. written by utils/ (gitignored)
+├── experiments/                    # checkpoints and logs (gitignored)
+├── pyproject.toml / uv.lock        # dependencies (uv)
+└── LICENSE                         # Apache-2.0
+```
 
 ## Setup
 
@@ -45,8 +74,8 @@ or call the launcher directly with any MCVD `main.py` arguments:
 
 ## Why it is split this way
 
-Only three things ever needed to change inside MCVD, and two of them can be
-injected from outside:
+Four things needed to change inside MCVD; two of them can be injected from
+outside, the other two are small patch files:
 
 * **The dataset registry.** `datasets/__init__.py` gates on a module-level
   `DATASETS` list and an if/elif chain in `get_dataset()`. `mcvd_patch.py`
@@ -60,6 +89,9 @@ injected from outside:
 * **Best-checkpoint saving.** This one sits mid-loop in `NCSNRunner.train()` and
   cannot be monkeypatched at a sensible granularity, so it stays a patch file
   (`patches/0001-best-checkpoint.patch`).
+* **scipy compatibility.** The metric code calls `st.norm.interval(alpha=...)`,
+  a keyword that scipy removed in 1.11; passing the value positionally works on
+  old and new versions (`patches/0002-scipy-interval-kwarg.patch`).
 
 ## Data
 

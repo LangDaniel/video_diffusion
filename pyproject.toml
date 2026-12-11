@@ -34,6 +34,8 @@ dependencies = [
     # data handling / visualisation used by utils/ notebooks
     "pandas==2.3.3",
     "mediapy==1.2.7",
+    # .mha IO and N4 bias correction in utils/patches/patch_generator.py
+    "simpleitk==2.5.6",
     # notebook tooling
     "jupyter==1.1.1",
     "jupyterlab==4.6.3",

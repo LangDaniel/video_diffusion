@@ -16,3 +16,28 @@ wheels/
 /data/
 /experiments/
 nohup.out
+
+# Jupyter autosaves
+.ipynb_checkpoints/
+
+# Medical image data, checkpoints and generated media - never commit patient data
+*.mha
+*.nii
+*.nii.gz
+*.h5
+*.pt
+*.gif
+/utils/download/test/
+/utils/registration/example_videos/
+/utils/registration/deprecated/
+
+# Scratch / backup files
+*.bkup
+/test.png
+/utils/keypoint/test.png
+/utils/registration/*.png
+/utils/meta_data/Untitled.ipynb
+
+# Local credentials
+token
+.env

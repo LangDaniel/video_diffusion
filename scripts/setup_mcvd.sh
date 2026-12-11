@@ -5,10 +5,9 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MCVD_DIR="$ROOT/src/mcvd-pytorch"
-# SSH by default, so the clone goes through your GitHub SSH key rather than
-# prompting for credentials. Override for HTTPS, e.g.:
-#   MCVD_URL=https://github.com/voletiv/mcvd-pytorch.git ./scripts/setup_mcvd.sh
-MCVD_URL="${MCVD_URL:-git@github.com:voletiv/mcvd-pytorch.git}"
+# Public HTTPS URL by default (no GitHub account needed). Override for SSH, e.g.:
+#   MCVD_URL=git@github.com:voletiv/mcvd-pytorch.git ./scripts/setup_mcvd.sh
+MCVD_URL="${MCVD_URL:-https://github.com/voletiv/mcvd-pytorch.git}"
 MCVD_REF="451da2eb635bad50da6a7c03b443a34c6eb08b3a"   # the commit the patches are written against
 
 if [ ! -d "$MCVD_DIR/.git" ]; then

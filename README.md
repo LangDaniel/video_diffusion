@@ -21,6 +21,8 @@ gitignored. Everything CineMRI-specific lives in this repo:
 │   └── 0002-scipy-interval-kwarg.patch
 ├── scripts/
 │   ├── setup_mcvd.sh               # clone MCVD at the pinned commit and apply patches/
+│   ├── train_cinemri.sh            # example training run (settings via environment variables)
+│   ├── predict_cinemri.sh          # example inference run (settings via environment variables)
 │   ├── time_inference_cinemri.py   # benchmark sampling time for one case
 │   └── plot_h5_frame.py            # save a frame from patches.h5 / predictions.h5 as PNG
 ├── src/
@@ -41,9 +43,7 @@ gitignored. Everything CineMRI-specific lives in this repo:
 │       ├── patch_generator.py      # 4. resample + normalize sequences -> patches.h5
 │       └── ucf101_convert.py       #    (UCF101 -> MCVD's HDF5 format, grayscale)
 ├── train_cinemri.py                # training launcher: sets up MCVD, then runs its main.py
-├── train_cinemri.sh                # run settings for training
 ├── predict_cinemri.py              # inference over a whole split -> predictions.h5
-├── predict_cinemri.sh              # run settings for inference
 ├── demo_cinemri.py                 # predict and plot a single sequence
 ├── data/                           # split CSVs etc. written by utils/ (gitignored)
 ├── experiments/                    # checkpoints and logs (gitignored)
@@ -62,15 +62,50 @@ uv sync
 
 ## Training
 
+Prepare the data first (see [Data](#data)). Then either use the example run
+script, which takes its settings from environment variables:
+
 ```bash
-./train_cinemri.sh
+DATA_PATH=<dir with patches.h5> CASE_DIR=data/labels/TrackRAD/thorax_only \
+EXP=experiments/my_run ./scripts/train_cinemri.sh
 ```
 
 or call the launcher directly with any MCVD `main.py` arguments:
 
 ```bash
-./train_cinemri.py --config configs/cinemri224_big.yml --data_path <dir with patches.h5> --exp experiments/foo --ni
+./train_cinemri.py --config configs/cinemri224_big.yml --data_path <dir with patches.h5> \
+    --exp experiments/my_run --ni --config_mod "data.case_dir=data/labels/TrackRAD/thorax_only"
 ```
+
+`DATA_PATH` is required; all other settings in `scripts/train_cinemri.sh`
+(`GPU`, `SEED`, `NUM_WORKERS`, `RESUME_TRAINING`, ...) have defaults and can be
+overridden the same way.
+
+## Inference
+
+Predict every case of a split and write `predictions.h5` (conditioning frames,
+ground truth and prediction per case):
+
+```bash
+CKPT=experiments/my_run/logs/best_checkpoint.pt DATA_PATH=<dir with patches.h5> \
+CASE_DIR=data/labels/TrackRAD/thorax_only OUTPUT_DIR=experiments/my_run/predictions \
+SPLIT=test ./scripts/predict_cinemri.sh
+```
+
+`SAMPLER=ddim`, `SUBSAMPLE` (number of sampling steps), `PRECISION=bf16` and
+`BATCH_SIZE` trade quality for speed; see the top of the script for all options,
+or call `./predict_cinemri.py --help` directly.
+
+To try a checkpoint on a single sequence and look at the result:
+
+```bash
+./demo_cinemri.py --ckpt_path experiments/my_run/logs/best_checkpoint.pt \
+    --data_path <dir with patches.h5> --case_dir data/labels/TrackRAD/thorax_only \
+    --output_dir demo_output
+```
+
+This writes `demo_frames.png` (conditioning frames, ground truth and prediction)
+and `demo_motion.png` (last minus first frame, for prediction and ground truth).
 
 ## Why it is split this way
 

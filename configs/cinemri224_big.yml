@@ -69,7 +69,7 @@ data:
   prob_mask_future: 0.0
   prob_mask_sync: false
   min_n_frames: false
-  case_dir: "/home/iml/lang/Projects/video_diffusion/data/labels/TrackRAD/thorax_only/" # if train/val_cases.csv live outside data_path, set this (empty string = same as data_path)
+  case_dir: "" # if train/val_cases.csv live outside data_path, set this (empty string = same as data_path)
 
 model:
   depth: deeper

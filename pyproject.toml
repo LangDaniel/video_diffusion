@@ -38,6 +38,10 @@ dependencies = [
     "mediapy==1.2.7",
     # .mha IO and N4 bias correction in utils/patches/patch_generator.py
     "simpleitk==2.5.6",
+    # patient-level split in utils/split_data/split_trackrad.py
+    "scikit-learn==1.7.2",
+    # dataset download in utils/download/trackrad2025_download.py
+    "huggingface_hub==2.7.0",
     # notebook tooling
     "jupyter==1.1.1",
     "jupyterlab==4.6.3",
